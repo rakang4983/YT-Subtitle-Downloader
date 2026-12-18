@@ -7,6 +7,8 @@ Paste a YouTube link when prompted. The default checks one video and
 requests Hindi and English captions, including automatic tracks.
 Use only with content you have permission to download.
 .EXAMPLE
+.\Get-Subtitles.ps1 -SelfTest
+.EXAMPLE
 .\Get-Subtitles.ps1
 .EXAMPLE
 .\Get-Subtitles.ps1 -AllVideos -Languages 'hi,en' -Srt
@@ -15,7 +17,11 @@ Use only with content you have permission to download.
 #>
 [CmdletBinding(DefaultParameterSetName = 'Download')]
 param(
-    [Parameter(Position = 0)]
+    [Parameter(ParameterSetName = 'Test', Mandatory = $true)]
+    [switch]$SelfTest,
+
+    [Parameter(ParameterSetName = 'Download', Position = 0)]
+    [Parameter(ParameterSetName = 'List', Position = 0)]
     [string]$Url,
 
     [Parameter(ParameterSetName = 'Download')]
@@ -35,6 +41,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# Handle native program exit codes here even in PowerShell 7 with strict native errors.
+$PSNativeCommandUseErrorActionPreference = $false
 
 # Use the actual executable on PATH and pass the URL as a single argument.
 $downloader = Get-Command -Name 'yt-dlp' -CommandType Application -ErrorAction SilentlyContinue |
@@ -42,9 +50,70 @@ $downloader = Get-Command -Name 'yt-dlp' -CommandType Application -ErrorAction S
 if (-not $downloader) {
     throw 'Install yt-dlp first. See USAGE.md, then reopen PowerShell.'
 }
-if ($Srt -and -not (Get-Command -Name 'ffmpeg' -CommandType Application -ErrorAction SilentlyContinue)) {
+if (($Srt -or $SelfTest) -and -not (Get-Command -Name 'ffmpeg' -CommandType Application -ErrorAction SilentlyContinue)) {
     throw 'SRT conversion needs FFmpeg. Install it or run without -Srt to save VTT.'
 }
+# Keep the offline check and online runs independent of system yt-dlp settings.
+$baseOptions = @(
+    '--ignore-config', '--no-plugin-dirs', '--skip-download',
+    '--abort-on-error', '--retries', '0', '--fragment-retries', '0',
+    '--extractor-retries', '0', '--no-progress', '--windows-filenames'
+)
+
+if ($SelfTest) {
+    # Exercise yt-dlp's actual subtitle writer and FFmpeg with an in-memory cue.
+    # No video link, account, cookies or network connection is needed.
+    Write-Host 'Checking local tools. No YouTube requests.'
+    $version = & $downloader.Source --ignore-config --no-plugin-dirs --version
+    if ($LASTEXITCODE -ne 0) { throw 'Could not read the yt-dlp version.' }
+    Write-Host "yt-dlp $version"
+    $runtime = Get-Command -Name 'deno' -CommandType Application -ErrorAction SilentlyContinue |
+        Select-Object -First 1
+    if ($runtime) {
+        $denoInfo = & $runtime.Source --version
+        if ($LASTEXITCODE -eq 0) { Write-Host (@($denoInfo)[0]) }
+        else { Write-Warning 'Deno could not start. YouTube may need it.' }
+    } else {
+        Write-Warning 'Deno was not found on PATH. YouTube may need it.'
+    }
+    $sample = @{
+        id = 'local-test'
+        title = 'Offline subtitle test'
+        ext = 'mp4'
+        extractor = 'local'
+        extractor_key = 'Local'
+        url = 'data:video/mp4;base64,AA=='
+        subtitles = @{
+            en = @(@{
+                ext = 'vtt'
+                data = "WEBVTT`n`n00:00:01.000 --> 00:00:04.000`nSubtitle test OK`n`n"
+            })
+        }
+    } | ConvertTo-Json -Depth 6 -Compress
+    $testFolder = Join-Path ([IO.Path]::GetTempPath()) ('yt-subs-' + [Guid]::NewGuid().ToString('N'))
+    $null = [IO.Directory]::CreateDirectory($testFolder)
+    try {
+        $testOptions = $baseOptions + @(
+            '--quiet', '--write-subs', '--sub-langs', 'en', '--convert-subs', 'srt',
+            '--paths', $testFolder, '--output', 'check.%(ext)s', '--load-info-json', '-'
+        )
+        $sample | & $downloader.Source @testOptions
+        $sampleFile = Join-Path $testFolder 'check.en.srt'
+        if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $sampleFile -PathType Leaf)) {
+            throw 'Local conversion failed. Check the yt-dlp and FFmpeg messages above.'
+        }
+        $text = [IO.File]::ReadAllText($sampleFile)
+        if (-not $text.Contains('00:00:01,000 --> 00:00:04,000') -or -not $text.Contains('Subtitle test OK')) {
+            throw 'The sample SRT failed its timestamp or text check.'
+        }
+        Write-Host 'OFFLINE TEST PASSED' -ForegroundColor Green
+        Write-Host 'yt-dlp and FFmpeg created a valid sample SRT. YouTube access was not tested.'
+    } finally {
+        Remove-Item -LiteralPath $testFolder -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    return
+}
+
 if ([string]::IsNullOrWhiteSpace($Url)) {
     $Url = Read-Host 'Paste a YouTube video, playlist or channel link, then press Enter'
 }
@@ -57,15 +126,12 @@ if (-not [Uri]::TryCreate($Url, [UriKind]::Absolute, [ref]$parsed) -or
     throw 'Paste a full HTTPS link such as https://www.youtube.com/@YourChannel/videos'
 }
 
-$options = @(
-    '--ignore-config', '--no-plugin-dirs',
-    '--skip-download', '--ignore-no-formats-error',
-    '--sleep-requests', '1', '--sleep-subtitles', '5',
-    '--no-progress', '--windows-filenames'
+$options = $baseOptions + @(
+    '--ignore-no-formats-error', '--sleep-requests', '1', '--sleep-subtitles', '5'
 )
 if ($AllVideos) {
     Write-Host 'Channel or playlist mode. Press Ctrl+C to stop.'
-    $options += @('--lazy-playlist', '--no-abort-on-error')
+    $options += '--lazy-playlist'
 } else {
     # A shared video URL may also contain a playlist. Avoid a surprise batch.
     $options += @('--no-playlist', '--playlist-items', '1')
@@ -102,7 +168,9 @@ if ($ListLanguages) {
 $options += @('--', $Url)
 & $downloader.Source @options
 if ($LASTEXITCODE -ne 0) {
-    throw "yt-dlp reported an error (exit $LASTEXITCODE). Check the messages above. If you see HTTP 429, stop and try later."
+    $resultCode = $LASTEXITCODE
+    Write-Warning "Stopped on a yt-dlp error (exit $resultCode). For HTTP 429, pause and try later. No automatic retry."
+    exit $resultCode
 }
 if (-not $ListLanguages) {
     Write-Host 'Finished checking. If a caption is missing, try -ListLanguages on that video.'
