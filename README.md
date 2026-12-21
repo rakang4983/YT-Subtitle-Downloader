@@ -1,48 +1,56 @@
-[![Windows checks](https://github.com/rakang4983/YT-Subtitle-Downloader/actions/workflows/windows-checks.yml/badge.svg)](https://github.com/rakang4983/YT-Subtitle-Downloader/actions/workflows/windows-checks.yml)
-
 # YT Subtitle Downloader
 
-A simple Windows desktop app and PowerShell tool for saving available YouTube captions as timestamped text. Download subtitle files from a video, playlist or channel without downloading video or audio. Useful for studying, reviewing permitted transcripts, and preparing caption files.
+[![Windows checks](https://github.com/rakang4983/YT-Subtitle-Downloader/actions/workflows/windows-checks.yml/badge.svg)](https://github.com/rakang4983/YT-Subtitle-Downloader/actions/workflows/windows-checks.yml)
+[![Latest release](https://img.shields.io/github/v/release/rakang4983/YT-Subtitle-Downloader)](https://github.com/rakang4983/YT-Subtitle-Downloader/releases/latest)
+[![License](https://img.shields.io/github/license/rakang4983/YT-Subtitle-Downloader)](LICENSE)
 
-[Setup & troubleshooting](USAGE.md) · [Changelog](CHANGELOG.md) · [Report an issue](../../issues/new/choose)
+A free Windows desktop application and PowerShell tool for downloading available YouTube subtitles from videos, playlists and channels in SRT and VTT formats. Save timestamped captions without downloading video or audio.
+
+**[Download v0.3.1 for Windows](https://github.com/rakang4983/YT-Subtitle-Downloader/releases/tag/v0.3.1)**
+
+[Setup & troubleshooting](USAGE.md) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/rakang4983/YT-Subtitle-Downloader/issues/new)
+
 ## Application preview
 
 ![YT Subtitle Downloader Windows GUI](screenshot.png)
 
-[Download v0.3.1 Beta](https://github.com/rakang4983/YT-Subtitle-Downloader/releases/tag/v0.3.1)
+## Quick start
 
-## Quick start: Windows desktop app
+1. Open the [v0.3.1 release](https://github.com/rakang4983/YT-Subtitle-Downloader/releases/tag/v0.3.1) and download the GUI ZIP from **Assets**.
+2. Review the downloaded scripts. If you trust the source, right-click the ZIP, select **Properties**, tick **Unblock** if shown, and click **Apply** before extracting it.
+3. Install the required tools using the [Windows setup guide](USAGE.md#1-install-the-tools-on-windows). Restart the app after installing dependencies.
+4. Extract the ZIP and double-click **Start-GUI.cmd**. No administrator privileges are required for normal use.
+5. Paste a YouTube link, choose a language and format, and click **Download subtitles**.
+6. Click **Open folder** to verify your downloaded subtitle files.
 
-1. Download the project ZIP from **Releases** or **Code → Download ZIP**, and extract it.
-2. Install the required tools using the [Windows setup guide](USAGE.md#1-install-the-tools-on-windows). Reopen the app afterward.
-3. Review the scripts. If you trust them, unblock the downloaded ZIP before extracting it (or unblock the individual scripts in Windows file Properties).
-4. Double-click **Start-GUI.cmd**. Paste a YouTube link, choose a language and format, then click **Download subtitles**.
-
-Start with one video. Use **Check languages** to see which subtitle tracks are available and **Open folder** to find the output files. The optional **Offline self-test** checks local conversion without making YouTube requests.
+Start with a single video. **Check languages** lists available caption tracks, and **Offline self-test** checks local subtitle conversion without contacting YouTube.
 
 ## Features
 
-| | |
-|---|---|
-| **Desktop GUI** | Paste a URL, choose Hindi + English, Hindi, English or custom language codes. |
-| **Flexible scope** | Single video by default; choose an entire playlist or channel when needed. |
-| **Caption options** | Creator-provided only or include automatic tracks; SRT or native format (VTT preferred). |
-| **File management** | Choose your destination folder and open it from the app. Existing captions are not deliberately overwritten. |
-| **Activity log** | Follow the current download, copy error details, stop a batch and check installed tools. |
-| **PowerShell CLI** | All existing commands remain available; scripts can choose their own output directory. |
+| Feature | Description |
+| --- | --- |
+| Windows desktop GUI | No PowerShell commands needed for everyday downloads. |
+| Flexible download scope | Save available captions from a single video, a playlist or a channel's uploads. |
+| Language selection | Hindi, English, both or custom language codes. |
+| Subtitle formats | SRT conversion or native caption format (VTT preferred). |
+| Caption types | Include automatic captions or restrict downloads to creator-provided captions. |
+| Custom output folder | Choose and open the destination folder. Existing captions are not deliberately overwritten. |
+| Activity log and cancellation | Monitor tasks, copy relevant logs and stop an active batch. |
+| Local diagnostics | Check dependencies and run an offline conversion test. |
+| PowerShell CLI | Use the same downloader for command-line workflows and automation. |
 
 ## Requirements
 
-- Windows with Windows PowerShell 5.1 (desktop interface uses built-in WPF).
-- [yt-dlp](https://github.com/yt-dlp/yt-dlp) for downloading available captions.
+- Windows with Windows PowerShell 5.1 (the desktop interface uses built-in WPF).
+- [yt-dlp](https://github.com/yt-dlp/yt-dlp) for retrieving available captions.
 - [Deno](https://deno.com/runtime) for YouTube JavaScript challenge support when needed.
 - [FFmpeg](https://ffmpeg.org/) for SRT conversion and the offline conversion test.
 
-No Python GUI package or paid subscription is required. The app does not bundle yt-dlp, Deno or FFmpeg.
+The app is free and does not require Python GUI packages, a paid subscription or a separate GUI framework. yt-dlp, Deno and FFmpeg are not bundled. Follow the [installation guide](USAGE.md) to install them.
 
 ## PowerShell examples
 
-Use the existing CLI if you prefer automation. Open PowerShell in the extracted folder:
+If you prefer the command line, open PowerShell in the extracted folder:
 
 ```powershell
 # Verify local subtitle writing and SRT conversion
@@ -60,23 +68,42 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Get-Subtitles.ps
 
 Paste your link when prompted. For a channel's regular uploads, copy the address of its **Videos** tab.
 
-## Testing and limitations
+## Testing
 
-The previous **v0.2** backend was tested on Windows with one video, a short playlist, a channel's regular uploads, and an offline SRT conversion. This release retains that downloader and adds the desktop interface and output folder option.
+The v0.3.1 Windows GUI has been tested with the following results:
 
-**v0.3.1 GUI validation:** A user test of v0.3 downloaded and converted a Hindi caption but exposed raw XML and a misleading error status. This patch changes the worker logging and status handling; Windows runtime confirmation of the patch is pending. The repository includes a Windows GitHub Actions workflow and a local smoke test that parse the scripts, load the interface and check task-file serialization, completion status handling and worker success/error cases without YouTube requests:
+| Test | Result |
+| --- | --- |
+| GitHub Actions Windows script and GUI checks | Passed |
+| GUI launch on Windows | Passed |
+| Single-video Hindi subtitle download and SRT conversion | Passed |
+| Clean activity log and completion status | Passed |
+| Offline subtitle conversion self-test | Passed |
+| Small playlist download and cancellation | Reported successful in local testing |
+
+The automated workflow parses PowerShell scripts, loads the GUI, checks task-file serialization and completion status, and exercises simulated worker success and error cases without making YouTube requests.
+
+To run the automated checks locally on Windows:
 
 ```powershell
 powershell.exe -NoProfile -STA -ExecutionPolicy RemoteSigned -File .\tests\Test-Scripts.ps1
 ```
 
-The smoke test does not verify live downloads, visual layout, or cancellation on a user's machine. See [manual release verification](tests/MANUAL-TEST.md).
+These tests do not guarantee that every video, caption language or environment will work. See the [manual release verification checklist](tests/MANUAL-TEST.md) for additional testing.
 
-- Captions must already exist on YouTube. The app cannot generate speech-to-text transcripts or guarantee a caption language.
-- Automatic captions can include translations and requesting every language can cause many downloads.
-- HTTP 429 means requests are being limited. The downloader stops on the first download error and does not automatically retry; pause online activity and respect any retry instructions.
-- Use captions only when you have permission to download them. Do not include downloaded subtitle files or sensitive logs in bug reports.
+## Limitations and responsible use
 
-## Feedback
+- Captions must already exist on YouTube. The app does not generate speech-to-text transcripts.
+- Caption availability depends on the video and YouTube. Automatic captions may include translations.
+- HTTP 429 indicates rate limiting. The downloader stops on the first download error and does not automatically retry. Pause online requests and respect any retry instructions.
+- Download captions only when you have permission to do so. Do not upload downloaded subtitles, sensitive logs or credentials to public issues.
 
-Try the GUI with a permitted short video first. If something fails, [open an issue](../../issues/new/choose) with your tool versions, mode, language selection and the relevant error. Remove personal paths and credentials. Feature requests and suggestions are welcome.
+## Feedback and contributions
+
+If you encounter a problem, [open an issue](https://github.com/rakang4983/YT-Subtitle-Downloader/issues/new) with your Windows version, yt-dlp version, download mode, language selection and relevant error details. Remove private URLs, personal paths and credentials before sharing logs.
+
+Feature suggestions, bug reports and contributions are welcome. If the project is useful to you, consider giving it a star.
+
+## License
+
+See [LICENSE](LICENSE) for the project's license.
