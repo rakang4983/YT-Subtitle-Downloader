@@ -1,3 +1,5 @@
+[![Windows checks](https://github.com/rakang4983/YT-Subtitle-Downloader/actions/workflows/windows-checks.yml/badge.svg)](https://github.com/rakang4983/YT-Subtitle-Downloader/actions/workflows/windows-checks.yml)
+
 # YT Subtitle Downloader
 
 A simple Windows desktop app and PowerShell tool for saving available YouTube captions as timestamped text. Download subtitle files from a video, playlist or channel without downloading video or audio. Useful for studying, reviewing permitted transcripts, and preparing caption files.
