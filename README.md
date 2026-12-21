@@ -1,71 +1,75 @@
-# YT-Subtitle-Downloader
+# YT Subtitle Downloader
 
-Download available subtitles from a YouTube video, playlist or channel as timestamped text files. This Windows PowerShell script uses [yt-dlp](https://github.com/yt-dlp/yt-dlp) to fetch available captions and [FFmpeg](https://ffmpeg.org/) to convert them to SRT. It skips the video and audio.
+A simple Windows desktop app and PowerShell tool for saving available YouTube captions as timestamped text. Download subtitle files from a video, playlist or channel without downloading video or audio. Useful for studying, reviewing permitted transcripts, and preparing caption files.
 
-**Start with one video.** The script checks only the first item in a playlist or channel unless you add `-AllVideos`. Use it for captions you have permission to download.
+[Setup & troubleshooting](USAGE.md) · [Changelog](CHANGELOG.md) · [Report an issue](../../issues/new/choose)
 
-[Windows setup](USAGE.md) · [Script](Get-Subtitles.ps1) · [Troubleshooting](USAGE.md#if-something-goes-wrong) · [MIT license](LICENSE)
+## Quick start: Windows desktop app
 
-## Quick start
+1. Download the project ZIP from **Releases** or **Code → Download ZIP**, and extract it.
+2. Install the required tools using the [Windows setup guide](USAGE.md#1-install-the-tools-on-windows). Reopen the app afterward.
+3. Review the scripts. If you trust them, unblock the downloaded ZIP before extracting it (or unblock the individual scripts in Windows file Properties).
+4. Double-click **Start-GUI.cmd**. Paste a YouTube link, choose a language and format, then click **Download subtitles**.
 
-1. Select **Code → Download ZIP** on GitHub and extract the ZIP.
-2. Follow the [setup guide](USAGE.md) to install yt-dlp, Deno and FFmpeg. The examples use Windows PowerShell 5.1 or later.
-3. Review the script. In the folder containing `Get-Subtitles.ps1`, type `powershell` in the File Explorer address bar and press Enter.
+Start with one video. Use **Check languages** to see which subtitle tracks are available and **Open folder** to find the output files. The optional **Offline self-test** checks local conversion without making YouTube requests.
 
-### Check your setup offline
+## Features
+
+| | |
+|---|---|
+| **Desktop GUI** | Paste a URL, choose Hindi + English, Hindi, English or custom language codes. |
+| **Flexible scope** | Single video by default; choose an entire playlist or channel when needed. |
+| **Caption options** | Creator-provided only or include automatic tracks; SRT or native format (VTT preferred). |
+| **File management** | Choose your destination folder and open it from the app. Existing captions are not deliberately overwritten. |
+| **Activity log** | Follow the current download, copy error details, stop a batch and check installed tools. |
+| **PowerShell CLI** | All existing commands remain available; scripts can choose their own output directory. |
+
+## Requirements
+
+- Windows with Windows PowerShell 5.1 (desktop interface uses built-in WPF).
+- [yt-dlp](https://github.com/yt-dlp/yt-dlp) for downloading available captions.
+- [Deno](https://deno.com/runtime) for YouTube JavaScript challenge support when needed.
+- [FFmpeg](https://ffmpeg.org/) for SRT conversion and the offline conversion test.
+
+No Python GUI package or paid subscription is required. The app does not bundle yt-dlp, Deno or FFmpeg.
+
+## PowerShell examples
+
+Use the existing CLI if you prefer automation. Open PowerShell in the extracted folder:
 
 ```powershell
+# Verify local subtitle writing and SRT conversion
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Get-Subtitles.ps1 -SelfTest
-```
 
-Look for **OFFLINE TEST PASSED**. The script checks the text and timestamps in a sample SRT, then deletes the sample. This step makes no YouTube requests.
-
-### Save Hindi subtitles from one video
-
-Choose a video that has a Hindi caption track supplied by its creator. Run the command, paste the video link at the prompt and press Enter.
-
-```powershell
+# Save available creator-provided Hindi SRTs from a video
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Get-Subtitles.ps1 -ManualOnly -Languages hi -Srt
+
+# Check a video's available caption tracks
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Get-Subtitles.ps1 -ListLanguages
+
+# Save available Hindi SRTs from a channel/playlist to a custom folder
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Get-Subtitles.ps1 -AllVideos -ManualOnly -Languages hi -Srt -OutputFolder "C:\Captions"
 ```
 
-Press **Win + R**, enter `%USERPROFILE%\YT-Subtitles` and press Enter. Open the new `.hi.srt` file in Notepad to check the text and timestamps. The filename includes the video ID so videos with similar titles stay distinct.
+Paste your link when prompted. For a channel's regular uploads, copy the address of its **Videos** tab.
 
-### Save a playlist or a channel's regular uploads
+## Testing and limitations
+
+The previous **v0.2** backend was tested on Windows with one video, a short playlist, a channel's regular uploads, and an offline SRT conversion. This release retains that downloader and adds the desktop interface and output folder option.
+
+**v0.3.1 GUI validation:** A user test of v0.3 downloaded and converted a Hindi caption but exposed raw XML and a misleading error status. This patch changes the worker logging and status handling; Windows runtime confirmation of the patch is pending. The repository includes a Windows GitHub Actions workflow and a local smoke test that parse the scripts, load the interface and check task-file serialization, completion status handling and worker success/error cases without YouTube requests:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Get-Subtitles.ps1 -AllVideos -ManualOnly -Languages hi -Srt
+powershell.exe -NoProfile -STA -ExecutionPolicy RemoteSigned -File .\tests\Test-Scripts.ps1
 ```
 
-Paste a playlist link or open a channel's **Videos** tab and copy the URL ending in `/videos`. This example requests only manual Hindi captions. Videos without a matching track may produce no file. Start with a small collection and press **Ctrl+C** to stop.
+The smoke test does not verify live downloads, visual layout, or cancellation on a user's machine. See [manual release verification](tests/MANUAL-TEST.md).
 
-## Choose the captions you want
+- Captions must already exist on YouTube. The app cannot generate speech-to-text transcripts or guarantee a caption language.
+- Automatic captions can include translations and requesting every language can cause many downloads.
+- HTTP 429 means requests are being limited. The downloader stops on the first download error and does not automatically retry; pause online activity and respect any retry instructions.
+- Use captions only when you have permission to download them. Do not include downloaded subtitle files or sensitive logs in bug reports.
 
-Change the options after `Get-Subtitles.ps1` in the examples above.
+## Feedback
 
-| Goal | Options |
-| --- | --- |
-| Inspect the available languages for one video | `-ListLanguages` |
-| Save manual English captions as SRT | `-ManualOnly -Languages en -Srt` |
-| Include automatic captions for Hindi and English | `-Languages "hi,en" -Srt` |
-| Save all manual languages, preferring VTT | `-Languages all -ManualOnly` |
-
-Use the exact language codes shown by `-ListLanguages`. The default selection is Hindi and English, with automatic captions enabled. Without `-Srt`, yt-dlp prefers VTT and falls back to another available format.
-
-## Version 0.2 testing and limitations
-
-Windows tests used yt-dlp 2026.12.12 and Deno 2.9.9. The live SRT tests selected creator-provided Hindi captions with `-ManualOnly -Languages hi -Srt`.
-
-| Test | Result |
-| --- | --- |
-| Offline conversion | Passed the sample SRT text and timestamp checks. |
-| Single video | Saved a Hindi SRT file. |
-| Short playlist | Saved Hindi SRT files for three videos. |
-| Channel | Processed the channel’s Videos tab and saved available Hindi SRT files across multiple uploads. |
-
-**Caption availability varies by video.** A channel run can finish with fewer files than videos. The test covered regular uploads with matching captions. It did not verify every language, automatic captions, Shorts or live streams.
-
-**HTTP 429** means YouTube is limiting requests. A language can appear in the list even when its download fails. Version 0.2 stops the batch on the first download error. Pause online runs and respect any retry time the service provides. See the [yt-dlp discussion](https://github.com/yt-dlp/yt-dlp/issues/13831).
-
-## Report a problem
-
-Include the script version, the options you used, whether the link was for a video, playlist or channel, and the first error message. Remove personal paths, private links and credentials. You can share the results of `yt-dlp --version` and `-SelfTest` without attaching subtitle files.
+Try the GUI with a permitted short video first. If something fails, [open an issue](../../issues/new/choose) with your tool versions, mode, language selection and the relevant error. Remove personal paths and credentials. Feature requests and suggestions are welcome.
